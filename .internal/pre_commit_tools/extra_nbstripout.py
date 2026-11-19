@@ -27,6 +27,12 @@ _STRIP_NESTED_KEY_VALUES = [
     ("jupyter", "source_hidden", False),
 ]
 
+# `show()` saves the circuit's visual model when it runs in Classiq Studio (or when OPENVSCODE is set,
+# like in .internal/update_outputs). only Studio renders it, and other viewers show the url next to it
+_STRIP_OUTPUT_MIME_TYPES = [
+    "application/vnd.classiq+qviz",
+]
+
 
 def strip_single_notebook(notebook_path: str) -> bool:
     try:
@@ -69,6 +75,12 @@ def strip_single_notebook(notebook_path: str) -> bool:
                     if not nb.cells[index]["metadata"][key]:
                         nb.cells[index]["metadata"].pop(key)
 
+            for output in cell.get("outputs", []):
+                for mime_type in _STRIP_OUTPUT_MIME_TYPES:
+                    if mime_type in output.get("data", {}):
+                        output["data"].pop(mime_type)
+                        did_nb_change = True
+
         # A leading blank line hides the H1 title in the notebook UI
         if nb.cells and nb.cells[0].get("cell_type") == "markdown":
             text = get_cell_source(nb.cells[0])
@@ -77,7 +89,7 @@ def strip_single_notebook(notebook_path: str) -> bool:
                 did_nb_change = True
 
         if did_nb_change:
-            report(notebook_path, "stripped unwanted metadata", fixed=True)
+            report(notebook_path, "stripped unwanted metadata / outputs", fixed=True)
             save_notebook(notebook_path, nb)
             return False
     except Exception as exc:
