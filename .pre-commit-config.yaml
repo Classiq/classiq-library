@@ -207,3 +207,9 @@ repos:
         additional_dependencies:
           - "nbformat"
         require_serial: true
+      - id: format-notebook-requirements
+        name: format    notebook requirements
+        entry: .internal/pre_commit_tools/notebook_requirements.py
+        language: python
+        files: (\.ipynb|\.py|^requirements.*\.txt)$
+        pass_filenames: false
