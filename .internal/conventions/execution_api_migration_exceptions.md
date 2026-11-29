@@ -96,25 +96,7 @@ stale/broken outputs:
   only fixes (sampling backend, or a `calculate_state_vector` gradient rewrite) change the
   exact/deterministic behavior. Deferred.
 
-## 7. Legacy combinatorial VQE - all 7 migrated, none kept
-
-All seven legacy `construct_combinatorial_optimization_model` notebooks were rewritten to
-`CombinatorialProblem`. Four mapped mechanically (`task_scheduling_problem`, `link_monitoring`,
-`evidence_scaling_labs`, `radio_access_network`). The last three needed more than an API swap
-(CLS-12656):
-
-- `optimization/qaoa_in_qaoa` - subgraphs keep arbitrary node labels, so the solution is read
-  by label (`best_solution["x"][node]`) instead of the legacy positional zip, and the best
-  solution is the lowest (minimized) cost instead of the highest objective.
-- `technology_demonstrations/qaoa/qaoa_demonstration` - the benchmark reads depth and CX count
-  from `combi.get_qprog()`, the convergence from `combi.cost_trace`, and times `optimize()`.
-  The Hamiltonian helper reads the Hamiltonian from the Pyomo model
-  (`pyo_model_to_hamiltonian`) instead of the execution result, for the commented Qiskit code.
-- `optimization/rectangles_packing/rectangles_packing_grid` - `combi.sample()["place"]` is a
-  nested `[r][i][j]` list with fixed positions filled in, so the free-qubit reindexing helpers
-  were removed (the markdown still explains the qubit saving), and the test sums the nested list.
-
-## 8. Grading-frozen hackathon solutions (4)
+## 7. Grading-frozen hackathon solutions (4)
 
 Competition/workshop notebooks with "don't change" grading cells. Their statevector reads are
 expressible via `calculate_state_vector` (and `parsed_counts_of_outputs` via a DataFrame
@@ -137,7 +119,7 @@ groupby), but the cells are intentionally frozen:
 - **Backends via strings:** `quantum_volume` and `quantumwalk_complex_network` now use
   `backend="provider/device"` (+ `config=` for the commented hardware examples) instead of
   `BackendPreferences` objects.
-- **`CombinatorialProblem`:** seven combinatorial notebooks (see group 7).
+- **`CombinatorialProblem`:** all seven legacy `construct_combinatorial_optimization_model` notebooks.
 - **`verbose=False`** added to `sample`/`observe`/`variational_minimize`/`calculate_state_vector`
   calls that run in loops, so regenerated outputs are not flooded with per-request
   "Submitting job to simulator" logging.
