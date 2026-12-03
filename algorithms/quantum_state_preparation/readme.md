@@ -1,14 +1,17 @@
 # Quantum State Preparation
 
 State preparation algorithms are essential building blocks in quantum simulation and optimization.
-The present folder explores advanced quantum state preparation techniques, including adaptive
-variational eigensolvers and block-encoding–based Gibbs state generation. The examples emphasize
-both practical hybrid workflows and algorithmic primitives.
+The present folder explores advanced quantum state preparation techniques, such as
+Givens-rotation-based preparation of fermionic Gaussian states and block-encoding–based Gibbs state generation.
+Algorithms that search for the eigenvalues or eigenstates of a given Hamiltonian,
+such as variational eigensolvers, are in [`phase_estimation_and_eigensolvers`](../phase_estimation_and_eigensolvers).
 
-- **ADAPT VQE** -
-  The Adaptive Derivative-Assembled Pseudo-Trotter Variational Quantum Eigensolver (ADAPT-VQE) is a variational hybrid algorithm. It constitutes an extension of the Variational Quantum Eigensolver (VQE) framework,
-  constructing problem-specific solution in an adaptive manner. By increasing the number of measurements, the algorithms
-  produces shallower circuit relative to the standard VQE algorithm.
+- **Fermionic Gaussian state preparation** - Fermionic Gaussian states are the ground states of quadratic fermionic Hamiltonians,
+  including Slater determinants (such as Hartree–Fock states and filled Fermi seas) and BCS superconducting states.
+  They are widely used as initial states for simulations of electronic systems and as mean-field ansatz states.
+  Following Jiang et al., the quadratic Hamiltonian is diagonalized classically, and the resulting basis transformation
+  is decomposed into $O(M^2)$ Givens rotations for $M$ fermionic modes, which are then implemented as a quantum circuit
+  using the Jordan–Wigner encoding.
 
 - **Gibbs state preparation** - An important quantum primitive employed as a subroutine in higher-level algorithms,
   including quantum methods for solving semidefinite programs, Boltzmann sampling, and Metropolis-type algorithms.

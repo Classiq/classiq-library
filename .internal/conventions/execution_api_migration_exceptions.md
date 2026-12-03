@@ -91,7 +91,7 @@ Migrated in an earlier wave but they cannot be re-executed on the current stack,
 ship the upstream (old-API) version + outputs rather than a half-migrated notebook with
 stale/broken outputs:
 
-- `quantum_state_preparation/adapt_vqe/adapt_vqe` — computes exact ADAPT-VQE gradients on
+- `phase_estimation_and_eigensolvers/adapt_vqe/adapt_vqe` — computes exact ADAPT-VQE gradients on
   a `SIMULATOR_STATEVECTOR` backend, which classiq 1.28 rejects on `ExecutionSession`; the
   only fixes (sampling backend, or a `calculate_state_vector` gradient rewrite) change the
   exact/deterministic behavior. Deferred.
