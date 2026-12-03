@@ -173,7 +173,7 @@ POINT = Point(
         # SDK/backend, so the upstream (old-API) version + outputs ship rather than a
         # half-migrated notebook with stale/broken outputs. ---
         (
-            "quantum_state_preparation/adapt_vqe/adapt_vqe",
+            "phase_estimation_and_eigensolvers/adapt_vqe/adapt_vqe",
             "kept upstream (es.estimate / es.minimize on a SIMULATOR_STATEVECTOR backend): "
             "classiq 1.28 rejects statevector backends on ExecutionSession, and the only ways to "
             "run it (a sampling backend, or a calculate_state_vector-based gradient rewrite) would "
