@@ -53,10 +53,19 @@ each option can also be set by its environment variable (in brackets), and the a
 boolean environment variables can be set to '1' / 'true' or '0' / 'false' (case-insensitive).
 
 examples:
+  # the notebooks that changed since main (--relative: their paths relative to the current folder)
   git diff --name-only --relative main | $0 -
+
+  # the grover notebooks, updated locally (no new branch, no pip, no PR)
   find . -type f -name "*grover*" | $0 - --no-create-branch --no-update-pip --no-create-pr
+
+  # all the notebooks under a folder, one at a time, without pip's logs
   $0 algorithms/foundational/ -j 1 --silence-pip
+
+  # the small test set, without the start / end times
   $0 --mode test_small --no-track-time
+
+  # all the outputs (not only the links) of a folder that's given by environment variables
   UPDATER_SILENCE_PIP=1 UPDATER_FOLDER=algorithms/algebraic $0 --links-only=false
 EOF
 }
