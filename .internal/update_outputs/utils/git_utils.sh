@@ -25,6 +25,6 @@ commit_files() {
 
 # usage: open_pr <label>
 open_pr() {
-  gh pr create --fill --label "$1"
-  gh pr view --web
+  gh pr create --fill --label "$1" &&
+    gh pr view --web
 }

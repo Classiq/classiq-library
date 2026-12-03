@@ -3,6 +3,13 @@
 # all this script does is wrap the line:
 # 	find . -type f -name "*.ipynb" | xargs -P3 -I{} jupyter nbconvert --to notebook --execute --inplace {}
 
+EXIT_INVALID_CONFIG=1
+EXIT_CREATE_BRANCH_FAILED=2
+EXIT_UPDATE_PIP_FAILED=3
+EXIT_NO_KERNEL=4
+EXIT_CREATE_PR_FAILED=5
+EXIT_NOTEBOOKS_FAILED=6 # (if the PR failed as well, this is the one returned)
+
 SCRIPT_DIR="$(realpath "$(dirname "$0")")"
 source "$SCRIPT_DIR/utils/common.sh"
 source "$SCRIPT_DIR/utils/git_utils.sh"
@@ -208,11 +215,9 @@ update_notebooks() {
 }
 
 print_failed_notebooks() {
-  if [[ -s "$UPDATER_FAILED_NOTEBOOKS_FILE" ]]; then
-    echo
-    echo "[!] Failed to update $(wc -l <"$UPDATER_FAILED_NOTEBOOKS_FILE") notebook(s):"
-    sort "$UPDATER_FAILED_NOTEBOOKS_FILE" | sed 's/^/    /'
-  fi
+  echo
+  echo "[!] Failed to update $(wc -l <"$UPDATER_FAILED_NOTEBOOKS_FILE") notebook(s):"
+  sort "$UPDATER_FAILED_NOTEBOOKS_FILE" | sed 's/^/    /'
 }
 
 main() {
@@ -223,25 +228,25 @@ main() {
   # 1) Initialization - validations, `git fetch` + create-new-branch, update pip
   #
   print_section "Init"
-  cd "$(git rev-parse --show-toplevel)" || exit 1
+  cd "$(git rev-parse --show-toplevel)" || exit $EXIT_INVALID_CONFIG
   # validate before making any changes, reporting all the errors at once
   validate_config || is_valid=false
   assert_inside_venv || is_valid=false
   if [[ "$is_valid" != true ]]; then
-    exit 1
+    exit $EXIT_INVALID_CONFIG
   fi
 
   # read by `time_it`, both here and in update_single_notebook.sh
   export UPDATER_TRACK_TIME="$SHOULD_TRACK_TIME"
 
   if [[ "$SHOULD_CREATE_BRANCH" == true ]]; then
-    silence_if "$SHOULD_SILENCE_GIT" create_branch_from_main "updating_notebooks_$(date '+%Y.%m.%d_%H.%M')" || exit 1
+    silence_if "$SHOULD_SILENCE_GIT" create_branch_from_main "updating_notebooks_$(date '+%Y.%m.%d_%H.%M')" || exit $EXIT_CREATE_BRANCH_FAILED
   fi
   if [[ "$SHOULD_UPDATE_PIP" == true ]]; then
-    time_it "Updating pip" silence_if "$SHOULD_SILENCE_PIP" pip_install_requirements requirements.txt requirements_notebooks.txt
+    time_it "Updating pip" silence_if "$SHOULD_SILENCE_PIP" pip_install_requirements requirements.txt requirements_notebooks.txt || exit $EXIT_UPDATE_PIP_FAILED
   fi
   # once for all the notebooks, and only after pip, which installs jupyter
-  assert_python3_kernel_exists || exit 1
+  assert_python3_kernel_exists || exit $EXIT_NO_KERNEL
 
   #
   # 2) Update the notebooks
@@ -255,15 +260,25 @@ main() {
   #
   # 3) Commit the changes + open PR
   #
+  local status=0
   if [[ "$SHOULD_CREATE_PR" == true ]]; then
     print_section "Creating PR"
     # discard the changes to the .synthesis_options.json files
     git restore -- "*.synthesis_options.json"
-    commit_files "*.ipynb" "Updating notebooks output" && open_pr "Updating output"
+    if ! commit_files "*.ipynb" "Updating notebooks output" || ! open_pr "Updating output"; then
+      status=$EXIT_CREATE_PR_FAILED
+    fi
   fi
 
-  print_failed_notebooks
+  #
+  # 4) Summary - at the end, since the logs of the notebooks running in parallel are interleaved
+  #
+  if [[ -s "$UPDATER_FAILED_NOTEBOOKS_FILE" ]]; then
+    print_failed_notebooks
+    status=$EXIT_NOTEBOOKS_FAILED
+  fi
   rm -f "$UPDATER_FAILED_NOTEBOOKS_FILE"
+  exit $status
 }
 
 main "$@"
