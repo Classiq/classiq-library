@@ -7,38 +7,10 @@ then, removes them after the execution
 """
 
 import sys
-from typing import Callable
+from collections.abc import Callable
 
 import nbformat
-
-RANDOM_SEED = 0  # like the seeds in the notebooks themselves
-
-# set the random seeds, so that executing the notebook gives reproducible outputs
-#   numpy: https://stackoverflow.com/questions/58544946/how-to-set-the-fixed-random-seed-in-numpy
-#   torch: https://pytorch.org/docs/stable/notes/randomness.html
-RANDOM_SEED_CELL = f"""\
-import random
-
-import numpy as np
-import torch
-
-random.seed({RANDOM_SEED})
-np.random.seed({RANDOM_SEED})
-torch.manual_seed({RANDOM_SEED})"""
-
-# classiq logs "Submitting job to ..." and "Job: <url>" to stderr, which notebooks render like errors
-# So we redirect those to stdout instead
-# (importing classiq is what creates the logger's handler. before that, there's nothing to redirect)
-LOGS_TO_STDOUT_CELL = """\
-import logging
-import sys
-
-import classiq
-
-for handler in logging.getLogger("classiq.execution.functions.util._logging").handlers:
-    handler.setStream(sys.stdout)"""
-
-INJECTED_CELLS = [RANDOM_SEED_CELL, LOGS_TO_STDOUT_CELL]
+from injected_cells_consts import INJECTED_CELLS
 
 
 def add_cells(notebook_path: str) -> None:
