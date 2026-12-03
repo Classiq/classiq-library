@@ -207,3 +207,7 @@ repos:
         language: python
         files: (\.ipynb|\.py|^requirements.*\.txt)$
         pass_filenames: false
+        # requirements.txt, so the hook skips what it installs
+        additional_dependencies:
+          - "classiq"
+          - "jupyter"

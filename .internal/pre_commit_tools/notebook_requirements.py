@@ -2,26 +2,28 @@
 """Keep requirements_notebooks.txt in sync with what the notebooks import.
 
 Adds every third-party package that a notebook imports, directly or through a
-local helper module, and removes packages that no notebook imports. A line with
-a comment is never removed: use one for a package that notebooks need without
-importing it (e.g. an optional dependency of classiq).
+local helper module, unless installing requirements.txt installs it already.
+Removes the rest. A line with a comment is never removed: use one for a package
+that notebooks need without importing it (e.g. an optional dependency of classiq).
+
+Needs requirements.txt installed, which the hook's additional_dependencies do.
 """
 
 import ast
 import json
 import re
 import sys
+from importlib import metadata
 from pathlib import Path
 
 from _common import PROJECT_ROOT, get_cell_source, iter_files, report
 
 REQUIREMENTS_FILE = PROJECT_ROOT / "requirements_notebooks.txt"
-# what users install anyway, so the notebooks file doesn't repeat it
+# what users install anyway, with its dependencies, so the notebooks file skips it
 BASE_REQUIREMENTS_FILE = PROJECT_ROOT / "requirements.txt"
 
 # import name -> package name, only where they differ
 IMPORT_TO_PACKAGE = {
-    "IPython": "ipython",
     "sklearn": "scikit-learn",
 }
 
@@ -39,11 +41,22 @@ class Config:
 
 
 def main(auto_fix: bool) -> bool:
-    importers = {
-        _normalize(IMPORT_TO_PACKAGE.get(module, module)): path
-        for module, path in collect_imports().items()
-    }
     _, base = load_requirements(BASE_REQUIREMENTS_FILE)
+    installed = installed_by(list(map(_package_of, base)))
+    if missing := set(map(_package_of, base)) - installed:
+        report(
+            _relative(BASE_REQUIREMENTS_FILE),
+            f"{sorted(missing)} isn't installed. Run this through pre-commit,"
+            " which installs it for the hook",
+        )
+        return False
+
+    importers = {
+        package: path
+        for module, path in collect_imports().items()
+        if (package := _normalize(IMPORT_TO_PACKAGE.get(module, module)))
+        not in installed
+    }
     header, requirements = load_requirements(REQUIREMENTS_FILE)
 
     kept = [
@@ -52,11 +65,7 @@ def main(auto_fix: bool) -> bool:
         if _package_of(line) in importers or _is_kept_on_purpose(line)
     ]
     removed = sorted(set(map(_package_of, requirements)) - set(map(_package_of, kept)))
-    added = sorted(
-        importers.keys()
-        - set(map(_package_of, requirements))
-        - set(map(_package_of, base))
-    )
+    added = sorted(importers.keys() - set(map(_package_of, requirements)))
     if not (added or removed):
         return True
 
@@ -69,15 +78,48 @@ def main(auto_fix: bool) -> bool:
             fixed=auto_fix,
         )
     for package in removed:
+        reason = (
+            "requirements.txt installs it already"
+            if package in installed
+            else "no notebook imports it"
+        )
         report(
             file,
-            f"{'removed' if auto_fix else 'unused'} '{package}': no notebook imports it."
+            f"{'removed' if auto_fix else 'unused'} '{package}': {reason}."
             " If notebooks need it anyway, keep it with a comment saying why",
             fixed=auto_fix,
         )
     if auto_fix:
         dump_requirements(REQUIREMENTS_FILE, header, kept + added)
     return False
+
+
+#
+# Installed packages
+#
+
+
+def installed_by(packages: list[str]) -> set[str]:
+    """Return the installed packages among `packages` and their dependencies."""
+    installed: set[str] = set()
+    todo = list(packages)
+    while todo:
+        package = todo.pop()
+        if package in installed:
+            continue
+        try:
+            requirements = metadata.requires(package) or []
+        except metadata.PackageNotFoundError:
+            # e.g. a dependency for another platform, which pip skipped
+            continue
+        installed.add(package)
+        todo += [_package_of(line) for line in requirements if not _is_extra(line)]
+    return installed
+
+
+def _is_extra(requirement: str) -> bool:
+    # `torch; extra == "qml"` is installed only with `classiq[qml]`
+    return "extra" in requirement.partition(";")[2]
 
 
 #
