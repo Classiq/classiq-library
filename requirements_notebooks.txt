@@ -1,7 +1,8 @@
 # Packages that notebooks need, on top of requirements.txt.
-# The `format notebook requirements` pre-commit hook adds what notebooks import
-# and removes what they don't. A line with a comment is always kept: use one for
-# a package that notebooks need without importing it.
+# The `format notebook requirements` pre-commit hook adds what notebooks import,
+# unless requirements.txt installs it already, and removes the rest. A line with
+# a comment is always kept: use one for a package that notebooks need without
+# importing it.
 
 cvxpy  # used by classiq.applications.qsp
 galois
