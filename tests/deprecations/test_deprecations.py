@@ -31,6 +31,8 @@ SKIPPED_NOTEBOOKS = {
     "hhl.ipynb": "raises when its result is far from the classical solution",
     "hidden_shift.ipynb": "solves a linear system built from its samples",
     "vehicle_routing_problem.ipynb": "colors a graph by the sampled solution",
+    "block_encoding_sparse_oracles_and_fable.ipynb": "compares its block encodings' matrices with the expected ones",
+    "fable.ipynb": "compares its block encoding's matrix with the expected one",
 }
 
 # Deprecation warnings that the library can't fix, and who fixes them. Remove each one once it's fixed
