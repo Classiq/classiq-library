@@ -26,9 +26,9 @@ IMPORT_TO_PACKAGE = {
 }
 
 # fallback for cells that IPython syntax (e.g. `?func`) keeps `ast` from parsing
-_IMPORT_LINE = re.compile(r"^\s*(?:import|from)\s+(\w+)", re.MULTILINE)
-_PACKAGE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
-_INLINE_COMMENT = re.compile(r"\s#")
+_IMPORT_LINE = re.compile("^\\s*(?:import|from)\\s+(\\w+)", re.MULTILINE)
+_PACKAGE_NAME = re.compile("[A-Za-z0-9][A-Za-z0-9._-]*")
+_INLINE_COMMENT = re.compile("\\s#")
 
 
 class Config:
@@ -176,7 +176,7 @@ def dump_requirements(path: Path, header: list[str], requirements: list[str]) ->
 
 def _normalize(name: str) -> str:
     # PEP 503: `qiskit_aer` and `qiskit-aer` are the same package
-    return re.sub(r"[-_.]+", "-", name).lower()
+    return re.sub("[-_.]+", "-", name).lower()
 
 
 def _package_of(line: str) -> str:
