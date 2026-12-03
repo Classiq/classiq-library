@@ -10,25 +10,25 @@ def test_notebook(tb: TestbookNotebookClient) -> None:
     # test quantum programs
     validate_quantum_program_size(
         tb.ref_pydantic("qprog_prepare_part1"),
-        expected_width=100,  # actual is 82
-        expected_depth=5000,  # actual is 3576
+        expected_width=100,  # actual is 77
+        expected_depth=5000,  # actual is 798
     )
 
     validate_quantum_program_size(
         tb.ref_pydantic("qprog_prepare_part2"),
-        expected_width=120,  # actual is 93
-        expected_depth=7000,  # actual is 5039
+        expected_width=120,  # actual is 90
+        expected_depth=7000,  # actual is 3761
     )
 
     validate_quantum_program_size(
         tb.ref_pydantic("qprog_select"),
-        expected_width=130,  # actual is 108
-        expected_depth=5000,  # actual is 3195
+        expected_width=130,  # actual is 96
+        expected_depth=5000,  # actual is 2306
     )
 
     validate_quantum_program_size(
         tb.ref_pydantic("qprog"),
-        expected_width=140,  # actual is 103
+        expected_width=140,  # actual is 104
     )
 
     # test notebook content
