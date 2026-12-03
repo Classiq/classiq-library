@@ -1,10 +1,8 @@
 name: "Security (dependencies)"
 
-# Scans every dependency (direct and transitive) for known vulnerabilities, using Trivy (https://trivy.dev).
-# The requirements files are unpinned, which Trivy can't resolve, so we let pip pin them first.
+# Scans all the dependencies (including transitive ones) for known vulnerabilities, using Trivy (https://trivy.dev)
 
 on:
-  # PRs (including forks) that change the dependencies
   pull_request:
     branches:
       - main
@@ -12,7 +10,6 @@ on:
       - "requirements*.txt"
       - .github/workflows/Security-dependencies.yml
 
-  # New vulnerabilities are published all the time
   schedule:
     - cron: "00 05 * * 6" # Saturday, 05:00 UTC
 
@@ -30,22 +27,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # The notebooks install classiq's extras (`!pip install "classiq[chemistry]"`), which pin some packages
-    # to other versions, so each extra gets its own scan.
     strategy:
       fail-fast: false
       matrix:
+        # The notebooks install these extras, which pin some packages to other versions
         classiq:
           - classiq
           - classiq[chemistry]
           - classiq[qml]
           - classiq[qsp]
-          # all the extras (there's no `classiq[all]`)
-          - classiq[analyzer-sdk,chemistry,cudaq,qml,qsp]
+          - classiq[analyzer-sdk,chemistry,cudaq,qml,qsp] # `classiq[all]` installs plain classiq
 
     env:
       CLASSIQ: ${{ matrix.classiq }}
-      # Trivy reads pinned dependencies only from a file named exactly `requirements.txt`
       PINNED_DIR: pinned
 
     steps:
@@ -59,21 +53,24 @@ jobs:
         with:
           python-version-file: .github/.python-version
 
-      # `--dry-run` downloads only the packages' metadata, so it's much faster than installing them.
-      # The result is what a user gets from PyPI, which is what we want to scan (e.g., torch with CUDA).
+      # Trivy can't read unpinned requirements, so pip pins them (`--dry-run` downloads only metadata)
       - name: Pin dependencies
         run: |
-          # The latest pip takes ~20s here; an older one (25.2) downloaded whole packages and took over 10 minutes
-          python -m pip install -U pip
+          python -m pip install -U pip # an older pip takes 10+ minutes here
 
           mkdir -p "$PINNED_DIR"
-          python -m pip install --dry-run --ignore-installed --quiet --report - \
-              -r requirements.txt -r requirements_tests.txt -r requirements_notebooks.txt "$CLASSIQ" \
+          python -m pip install \
+              --dry-run \
+              --ignore-installed \
+              --quiet \
+              --report - \
+              -r requirements.txt \
+              -r requirements_tests.txt \
+              -r requirements_notebooks.txt \
+              "$CLASSIQ" \
             | jq -r '.install[] | "\(.metadata.name)==\(.metadata.version)"' \
-            > "$PINNED_DIR/requirements.txt"
-          cat "$PINNED_DIR/requirements.txt"
+            | tee "$PINNED_DIR/requirements.txt" # Trivy reads only this exact file name
 
-      # Fails only on HIGH/CRITICAL vulnerabilities that already have a fixed version (i.e., we can act on them)
       # Trivy 0.76.2 was released on 2026-11-05
       - name: Scan dependencies
         run: >
