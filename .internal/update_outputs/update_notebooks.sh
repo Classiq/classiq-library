@@ -36,7 +36,7 @@ which notebooks (one is required):
                           [UPDATER_FOLDER]         all the notebooks under a folder, relative to the repo root. takes precedence over UPDATER_MODE
 
 steps (all on by default. turn them off to update the notebooks locally, without git / pip):
-  --[no-]create-branch    [UPDATER_CREATE_BRANCH]  checkout main, pull, and create a new branch
+  --[no-]create-branch    [UPDATER_CREATE_BRANCH]  fetch, and create a new branch from origin/main
   --[no-]update-pip       [UPDATER_UPDATE_PIP]     'pip install -U' the requirements
   --[no-]create-pr        [UPDATER_CREATE_PR]      commit the notebooks, and open a PR
 
@@ -230,7 +230,7 @@ main() {
   parse_args "$@" || is_valid=false
 
   #
-  # 1) Initialization - validations, `git pull` + create-new-branch, update pip
+  # 1) Initialization - validations, `git fetch` + create-new-branch, update pip
   #
   print_section "Init"
   cd "$(git rev-parse --show-toplevel)" || exit 1
