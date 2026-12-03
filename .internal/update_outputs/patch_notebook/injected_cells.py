@@ -11,7 +11,7 @@ from typing import Callable
 
 import nbformat
 
-RANDOM_SEED = 8
+RANDOM_SEED = 0  # like the seeds in the notebooks themselves
 
 # set the random seeds, so that executing the notebook gives reproducible outputs
 #   numpy: https://stackoverflow.com/questions/58544946/how-to-set-the-fixed-random-seed-in-numpy
