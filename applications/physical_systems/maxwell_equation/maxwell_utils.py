@@ -34,8 +34,6 @@ def vaildate_block_encoding(
     @qfunc
     def main(state: Output[QNum], block: Output[QNum]):
         prepare_amplitudes(list(vec), 0, state)
-        from classiq import allocate
-
         allocate(block_size, block)
         block_encoding(state, block)
 
@@ -162,10 +160,6 @@ def run_simulation(
     block_name: str | None = "block",
     show: bool = False,
 ) -> tuple[pd.DataFrame, QuantumProgram]:
-    from classiq.interface.generator.model.preferences.preferences import (
-        TranspilationOption,
-    )
-
     qmod = create_model(
         main_func,
         constraints=Constraints(max_width=1000),
