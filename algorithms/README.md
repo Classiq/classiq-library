@@ -27,7 +27,7 @@ attacks on widely used schemes such as RSA, elliptic-curve cryptography, and Dif
 
 **Phase Estimation and Eigensolvers** - Demonstrates how eigenvalues of Hermitian operators can be extracted, either via
 quantum phase estimation, using techniques such as Trotterized simulation and qubitization-based block-encoding,
-or via near-term alternatives such as sample-based Krylov quantum diagonalization (SKQD),
+or via near-term alternatives such as sample-based Krylov quantum diagonalization (SKQD) and ADAPT-VQE,
 with applications to quantum chemistry and advanced linear algebra algorithms.
 
 **Quantum Machine Learning** - Hybrid quantum–classical machine learning algorithms that
@@ -44,8 +44,8 @@ adiabatic approaches, HHL, QSVT-based matrix inversion, and variational methods.
 **Quantum Primitives** - Provides core quantum algorithmic primitives—such as the Hadamard test, Swap test, and
 Generalized Quantum Signal Processing (GQSP)—that act as modular building blocks for higher-level algorithms
 
-**Quantum State Preparation** - Presents advanced quantum state preparation techniques—including adaptive variational
-methods such as ADAPT-VQE and block-encoding–based Gibbs state generation.
+**Quantum State Preparation** - Presents advanced quantum state preparation techniques, such as
+block-encoding–based Gibbs state generation.
 
 **Quantum Walks** - Demonstrates discrete quantum walk implementations, including explicit comparisons with classical
 random walks and specialized constructions for structured graphs.
