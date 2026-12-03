@@ -9,15 +9,14 @@ then, removes them after the execution
 import sys
 from typing import Callable
 
-from notebook_utils import read_notebook, write_notebook
+import nbformat
 
 RANDOM_SEED = 8
 
-INJECTED_CELLS = [
-    # set the random seeds, so that executing the notebook gives reproducible outputs
-    #   numpy: https://stackoverflow.com/questions/58544946/how-to-set-the-fixed-random-seed-in-numpy
-    #   torch: https://pytorch.org/docs/stable/notes/randomness.html
-    f"""\
+# set the random seeds, so that executing the notebook gives reproducible outputs
+#   numpy: https://stackoverflow.com/questions/58544946/how-to-set-the-fixed-random-seed-in-numpy
+#   torch: https://pytorch.org/docs/stable/notes/randomness.html
+RANDOM_SEED_CELL = f"""\
 import random
 
 import numpy as np
@@ -25,56 +24,36 @@ import torch
 
 random.seed({RANDOM_SEED})
 np.random.seed({RANDOM_SEED})
-torch.manual_seed({RANDOM_SEED})""",
-    # classiq logs "Submitting job to ..." and "Job: <url>" to stderr, which notebooks render like errors
-    """\
+torch.manual_seed({RANDOM_SEED})"""
+
+# classiq logs "Submitting job to ..." and "Job: <url>" to stderr, which notebooks render like errors
+# So we redirect those to stdout instead
+# (importing classiq is what creates the logger's handler. before that, there's nothing to redirect)
+LOGS_TO_STDOUT_CELL = """\
 import logging
 import sys
 
 import classiq
 
 for handler in logging.getLogger("classiq.execution.functions.util._logging").handlers:
-    handler.setStream(sys.stdout)""",
-]
+    handler.setStream(sys.stdout)"""
 
-# cells have an "id" only from nbformat 4.5
-NBFORMAT_VERSION_WITH_CELL_ID = (4, 5)
-
-
-def _make_cell(index: int, source: str, with_id: bool) -> dict:
-    cell = {
-        "cell_type": "code",
-        "execution_count": None,
-        "metadata": {},
-        "outputs": [],
-        "source": source.splitlines(keepends=True),
-    }
-    if with_id:
-        cell["id"] = f"injected-cell-{index}"
-    return cell
+INJECTED_CELLS = [RANDOM_SEED_CELL, LOGS_TO_STDOUT_CELL]
 
 
 def add_cells(notebook_path: str) -> None:
-    notebook = read_notebook(notebook_path)
-
-    nbformat_version = notebook["nbformat"], notebook["nbformat_minor"]
-    with_id = nbformat_version >= NBFORMAT_VERSION_WITH_CELL_ID
-    cells = [
-        _make_cell(index, source, with_id)
-        for index, source in enumerate(INJECTED_CELLS)
-    ]
-
-    notebook["cells"][:0] = cells
-    write_notebook(notebook_path, notebook)
+    notebook = nbformat.read(notebook_path, as_version=nbformat.NO_CONVERT)
+    notebook.cells[:0] = map(nbformat.v4.new_code_cell, INJECTED_CELLS)
+    nbformat.write(notebook, notebook_path)
 
 
 # does nothing if the cells aren't there, so it's safe to call more than once
 def remove_cells(notebook_path: str) -> None:
-    notebook = read_notebook(notebook_path)
+    notebook = nbformat.read(notebook_path, as_version=nbformat.NO_CONVERT)
 
-    cells = notebook["cells"]
+    cells = notebook.cells
     injected = cells[: len(INJECTED_CELLS)]
-    if ["".join(cell["source"]) for cell in injected] != INJECTED_CELLS:
+    if [cell.source for cell in injected] != INJECTED_CELLS:
         return
     del cells[: len(INJECTED_CELLS)]
 
@@ -85,7 +64,7 @@ def remove_cells(notebook_path: str) -> None:
         if type(cell.get("execution_count")) is int:
             cell["execution_count"] -= num_executed
 
-    write_notebook(notebook_path, notebook)
+    nbformat.write(notebook, notebook_path)
 
 
 ACTIONS: dict[str, Callable[[str], None]] = {
