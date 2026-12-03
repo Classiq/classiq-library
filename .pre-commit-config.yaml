@@ -124,11 +124,6 @@ repos:
             radio_access_network_positioning_antennas|
             benchmark_dynamical_localization|
             benchmark_ghz|
-            advection_equation_2nd_place_submission|
-            advection_equation_winning_submission|
-            select_structures_BE|
-            quantum_walks_via_efficient_blockencoding|
-            stateprep_guassian_using_qsvt|
             modular_exp_example
           )\.ipynb$
         additional_dependencies:
@@ -170,6 +165,15 @@ repos:
         entry: .internal/pre_commit_tools/notebook_validate_names.py
         language: python
         files: \.ipynb$
+        require_serial: true
+      - id: validate-model-library
+        name: validate  Model Library lists
+        entry: .internal/pre_commit_tools/model_library_validate.py
+        language: python
+        files: ^\.internal/model_library/|\.ipynb$
+        pass_filenames: false
+        additional_dependencies:
+          - "pydantic"
         require_serial: true
       - id: validate-qmod-names
         name: validate  qmod names

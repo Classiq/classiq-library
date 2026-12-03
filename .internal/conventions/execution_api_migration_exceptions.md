@@ -18,7 +18,7 @@ uses `sample(qprog, backend="simulator")` with commented `backend="ibm/…"` +
 because "the flat API can't express it".
 
 The convention report shows `execution_interface` at **219/219 (100%)**: every
-notebook is either migrated or one of the **28 reviewed exceptions** registered
+notebook is either migrated or one of the **27 reviewed exceptions** registered
 in `.internal/conventions/points/point_execution_interface.py`. They are grouped
 below by reason.
 
@@ -47,7 +47,7 @@ new-interface shape, not an old-API leftover:
   one legitimate session for the ~20-iteration walk loop (`es.sample` per `k` on the
   sampling simulator).
 
-## 2. Shot-count fidelity (3) — preserve a non-default `num_shots`
+## 2. Shot-count fidelity (5) — preserve a non-default `num_shots`
 
 The free helper has no `num_shots` there, so a minimal old-style construct stays
 purely to keep the original shot count (behavior fidelity):
@@ -55,6 +55,7 @@ purely to keep the original shot count (behavior fidelity):
 - `chemistry/molecule_eigensolver` — flat `ExecutionSession(qprog_ucc, num_shots=1_000_000)` for `es.variational_minimize`.
 - `finance_workshops/rainbow_options_workshop_bruteforce` — `iqae.run(..., execution_preferences=ExecutionPreferences(num_shots=20000))`.
 - `telecom/radio_access_network` — migrated to `CombinatorialProblem`; keeps `combi.optimize(execution_preferences=ExecutionPreferences(num_shots=3000), …)`.
+- `optimization/rectangles_packing/rectangles_packing_grid` and `technology_demonstrations/qaoa/qaoa_demonstration` - migrated to `CombinatorialProblem`; keep `combi.optimize(execution_preferences=ExecutionPreferences(num_shots=10000), ...)` (rectangles also shows choosing the backend there).
 
 ## 3. Async submit/retrieve and async batch (3)
 
@@ -95,24 +96,7 @@ stale/broken outputs:
   only fixes (sampling backend, or a `calculate_state_vector` gradient rewrite) change the
   exact/deterministic behavior. Deferred.
 
-## 7. Legacy combinatorial VQE — 3 of 7 kept
-
-Four legacy `construct_combinatorial_optimization_model` notebooks were rewritten to
-`CombinatorialProblem` (`task_scheduling_problem`, `link_monitoring`,
-`evidence_scaling_labs`, `radio_access_network`). Three do not map mechanically:
-
-- `optimization/qaoa_in_qaoa` — subgraphs keep arbitrary node labels, so `combi.sample()["x"]`
-  is a sparse bounding-box list that misaligns the legacy positional zip, and the maxcut sign
-  flip needs the selection inverted.
-- `technology_demonstrations/qaoa/qaoa_demonstration` — a benchmark reading `VQESolverResult`
-  internals that `CombinatorialProblem` does not expose.
-- `optimization/rectangles_packing/rectangles_packing_grid` — `combi.sample()["place"]` is a
-  nested 3D list vs the legacy flat vector, so the floorplan-viz helpers, markdown, and test
-  need a structural rewrite.
-
-(PR #1643 left all seven untouched.)
-
-## 8. Grading-frozen hackathon solutions (4)
+## 7. Grading-frozen hackathon solutions (4)
 
 Competition/workshop notebooks with "don't change" grading cells. Their statevector reads are
 expressible via `calculate_state_vector` (and `parsed_counts_of_outputs` via a DataFrame
@@ -135,7 +119,7 @@ groupby), but the cells are intentionally frozen:
 - **Backends via strings:** `quantum_volume` and `quantumwalk_complex_network` now use
   `backend="provider/device"` (+ `config=` for the commented hardware examples) instead of
   `BackendPreferences` objects.
-- **`CombinatorialProblem`:** four combinatorial notebooks (see group 7).
+- **`CombinatorialProblem`:** all seven legacy `construct_combinatorial_optimization_model` notebooks.
 - **`verbose=False`** added to `sample`/`observe`/`variational_minimize`/`calculate_state_vector`
   calls that run in loops, so regenerated outputs are not flooded with per-request
   "Submitting job to simulator" logging.
