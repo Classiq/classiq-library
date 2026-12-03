@@ -2,6 +2,7 @@
 
 # usage: update_single_notebook.sh <notebook path> [--links-only]
 # exits with one of the codes below if the notebook failed to execute, or if its links failed to update
+# if UPDATER_FAILED_NOTEBOOKS_FILE is set, a failed notebook is also appended to it (update_notebooks.sh lists them at the end)
 
 EXIT_INVALID_ARGS=1
 EXIT_NO_KERNEL=2
@@ -49,18 +50,28 @@ update_from_copy() {
   fi
 }
 
-main() {
-  parse_args "$@" || exit $EXIT_INVALID_ARGS
-  assert_python3_kernel_exists || exit $EXIT_NO_KERNEL
+update_notebook() {
+  parse_args "$@" || return $EXIT_INVALID_ARGS
+  assert_python3_kernel_exists || return $EXIT_NO_KERNEL
   export_notebook_execution_env
 
   # we execute a copy, and change the notebook only after the execution succeeded
   # so that an interrupted run (e.g. by ctrl-c) leaves the notebook as it was, and at most a (gitignored) copy next to it
-  copy_path="$(copy_notebook "$notebook_path")" || exit $EXIT_COPY_FAILED
+  copy_path="$(copy_notebook "$notebook_path")" || return $EXIT_COPY_FAILED
 
   execute_copy && update_from_copy
   local status=$?
   rm -f "$copy_path"
+  return $status
+}
+
+main() {
+  update_notebook "$@"
+  local status=$?
+
+  if [[ $status -ne 0 && -n "${UPDATER_FAILED_NOTEBOOKS_FILE:-}" ]]; then
+    echo "$1" >>"$UPDATER_FAILED_NOTEBOOKS_FILE"
+  fi
   exit $status
 }
 

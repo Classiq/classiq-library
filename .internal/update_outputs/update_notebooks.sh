@@ -204,18 +204,14 @@ update_notebooks() {
   mapfile -d '' notebooks < <(list_notebooks | sort -zu)
   echo "[*] Updating ${#notebooks[@]} notebook(s)"
 
-  # a failing notebook is recorded (`|| echo`), rather than failing xargs, so that the rest keep running
-  # shellcheck disable=SC2016  # the single-quoted `$N` are expanded by the inner `bash -c`
-  printf '%s\0' "${notebooks[@]}" | xargs -0 -P"$MAX_THREADS" -I{} \
-    bash -c '"$0" "$1" "$2" || echo "$1" >>"$3"' \
-    "$SCRIPT_DIR/update_single_notebook.sh" {} "$links_only_flag" "$FAILED_NOTEBOOKS_FILE"
+  printf '%s\0' "${notebooks[@]}" | xargs -0 -P"$MAX_THREADS" -I{} "$SCRIPT_DIR/update_single_notebook.sh" {} "$links_only_flag"
 }
 
 print_failed_notebooks() {
-  if [[ -s "$FAILED_NOTEBOOKS_FILE" ]]; then
+  if [[ -s "$UPDATER_FAILED_NOTEBOOKS_FILE" ]]; then
     echo
-    echo "[!] Failed to update $(wc -l <"$FAILED_NOTEBOOKS_FILE") notebook(s):"
-    sort "$FAILED_NOTEBOOKS_FILE" | sed 's/^/    /'
+    echo "[!] Failed to update $(wc -l <"$UPDATER_FAILED_NOTEBOOKS_FILE") notebook(s):"
+    sort "$UPDATER_FAILED_NOTEBOOKS_FILE" | sed 's/^/    /'
   fi
 }
 
@@ -251,8 +247,9 @@ main() {
   # 2) Update the notebooks
   #
   print_section "Updating notebooks"
-  FAILED_NOTEBOOKS_FILE="$(mktemp)"
-  trap 'rm -f "$FAILED_NOTEBOOKS_FILE"' EXIT
+  # update_single_notebook.sh adds the notebooks that failed to it. (an interrupted run may leave it in /tmp)
+  UPDATER_FAILED_NOTEBOOKS_FILE="$(mktemp)"
+  export UPDATER_FAILED_NOTEBOOKS_FILE
   update_notebooks
 
   #
@@ -266,6 +263,7 @@ main() {
   fi
 
   print_failed_notebooks
+  rm -f "$UPDATER_FAILED_NOTEBOOKS_FILE"
 }
 
 main "$@"
