@@ -5,6 +5,7 @@
 
 SCRIPT_DIR="$(realpath "$(dirname "$0")")"
 PATCH_DIR="$SCRIPT_DIR/patch_notebook"
+
 source "$SCRIPT_DIR/utils/common.sh"
 source "$SCRIPT_DIR/utils/jupyter_utils.sh"
 
@@ -56,10 +57,10 @@ take_links_from_copy() {
 
 main() {
   parse_args "$@" || exit 1
-  assert_python3_kernel_exists || exit 1
+  assert_python3_kernel_exists || exit 2
   export_notebook_execution_env
 
-  prepare_notebook || exit 1
+  prepare_notebook || exit 3
   trap cleanup_notebook EXIT
 
   time_it "$notebook_label" execute_notebook_inplace "$executed_notebook_path"
