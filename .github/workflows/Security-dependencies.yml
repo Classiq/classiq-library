@@ -25,7 +25,7 @@ defaults:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
 
     strategy:
       fail-fast: false
@@ -71,13 +71,15 @@ jobs:
             | jq -r '.install[] | "\(.metadata.name)==\(.metadata.version)"' \
             | tee "$PINNED_DIR/requirements.txt" # Trivy reads only this exact file name
 
-      # Trivy 0.76.2 was released on 2026-11-05
+      # trivy-action v0.36.0 was released on 2026-04-22, Trivy v0.76.2 on 2026-11-05
       - name: Scan dependencies
-        run: >
-          docker run --rm --volume "$PWD/$PINNED_DIR:/src:ro" --workdir /src
-          aquasec/trivy:0.76.2 fs .
-          --scanners vuln
-          --severity HIGH,CRITICAL
-          --ignore-unfixed
-          --quiet
-          --exit-code 1
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          version: v0.76.2 # the action's default is v0.70.0
+          scan-type: fs
+          scan-ref: ${{ env.PINNED_DIR }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          hide-progress: true
+          exit-code: 1
