@@ -3,10 +3,11 @@
 # git helpers for the update_outputs scripts (sourced, not executed)
 
 # usage: create_branch_from_main <branch name>
+# branches from origin/main without checking out main, so that `git checkout -` still returns to the previous branch
+# --no-track: otherwise origin/main becomes the branch's upstream, and a plain `git push` refuses to push
 create_branch_from_main() {
-  git checkout main &&
-    git pull &&
-    git checkout -b "$1"
+  git fetch --all &&
+    git checkout --no-track -b "$1" origin/main
 }
 
 # usage: commit_files <pathspec> <message>
