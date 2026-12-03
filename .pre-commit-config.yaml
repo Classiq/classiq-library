@@ -201,3 +201,12 @@ repos:
         additional_dependencies:
           - "nbformat"
         require_serial: true
+      - id: random-seed-0
+        name: format    random seed
+        entry: perl -pi -e 's/(random\.seed\(|random_seed\s*=\s*)-?\d+/${1}0/g'
+        language: system
+        files: \.ipynb$
+        # Tomer is setting these two notebooks' seeds himself.
+        # Remove each one once it's done.
+        exclude: (^|/)(classical_shadow_tomography|qsvt_matrix_inversion)\.ipynb$
+        require_serial: true
