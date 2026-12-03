@@ -1,7 +1,14 @@
 #!/bin/bash
 
 # usage: update_single_notebook.sh <notebook path> [--links-only]
-# exits with non-zero if the notebook failed to execute, or if its links failed to update
+# exits with one of the codes below if the notebook failed to execute, or if its links failed to update
+
+EXIT_INVALID_ARGS=1
+EXIT_NO_KERNEL=2
+EXIT_COPY_FAILED=3
+EXIT_INJECTED_CELLS_FAILED=4
+EXIT_EXECUTION_FAILED=5
+EXIT_LINKS_UPDATE_FAILED=6
 
 SCRIPT_DIR="$(realpath "$(dirname "$0")")"
 PATCH_DIR="$SCRIPT_DIR/patch_notebook"
@@ -20,42 +27,41 @@ parse_args() {
   is_links_only=$(as_bool has_flag --links-only "$@")
 }
 
-# usage: update_from_copy <exit code of the execution>
-# replaces the notebook with its executed copy, or, in links-only mode, takes only the links from it
-update_from_copy() {
-  local status=$1
+# executes the copy, with our cells (see patch_notebook/injected_cells.py) added at its beginning
+execute_copy() {
+  "$PATCH_DIR/injected_cells.py" add "$copy_path" || return $EXIT_INJECTED_CELLS_FAILED
 
-  if [[ $status -ne 0 ]]; then
-    echo "[!] Not updating $notebook_label, since its execution failed (exit code $status)" >&2
-    return "$status"
+  if ! time_it "$notebook_label" execute_notebook_inplace "$copy_path"; then
+    echo "[!] Not updating $notebook_label, since its execution failed" >&2
+    return $EXIT_EXECUTION_FAILED
   fi
 
+  "$PATCH_DIR/injected_cells.py" remove "$copy_path" || return $EXIT_INJECTED_CELLS_FAILED
+}
+
+# replaces the notebook with its executed copy, or, in links-only mode, takes only the links from it
+update_from_copy() {
   if [[ "$is_links_only" != true ]]; then
     mv "$copy_path" "$notebook_path"
   elif ! "$PATCH_DIR/update_links.py" "$notebook_path" "$copy_path"; then
     echo "[!] Couldn't update the links of $notebook_label. you may update all of its outputs instead (not links-only)" >&2
-    return 1
+    return $EXIT_LINKS_UPDATE_FAILED
   fi
 }
 
 main() {
-  parse_args "$@" || exit 1
-  assert_python3_kernel_exists || exit 2
+  parse_args "$@" || exit $EXIT_INVALID_ARGS
+  assert_python3_kernel_exists || exit $EXIT_NO_KERNEL
   export_notebook_execution_env
 
   # we execute a copy, and change the notebook only after the execution succeeded
   # so that an interrupted run (e.g. by ctrl-c) leaves the notebook as it was, and at most a (gitignored) copy next to it
-  copy_path="$(copy_notebook "$notebook_path")" || exit 3
-  "$PATCH_DIR/injected_cells.py" add "$copy_path"
+  copy_path="$(copy_notebook "$notebook_path")" || exit $EXIT_COPY_FAILED
 
-  time_it "$notebook_label" execute_notebook_inplace "$copy_path"
+  execute_copy && update_from_copy
   local status=$?
-  "$PATCH_DIR/injected_cells.py" remove "$copy_path"
-
-  update_from_copy $status
-  status=$?
   rm -f "$copy_path"
-  return $status
+  exit $status
 }
 
 main "$@"
