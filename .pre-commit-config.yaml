@@ -45,6 +45,12 @@ repos:
 
   - repo: local
     hooks:
+      - id: format-hook-names
+        name: format    hook names
+        entry: .internal/pre_commit_tools/precommit_align_names.py
+        language: python
+        files: ^\.pre-commit-config\.yaml$
+        pass_filenames: false
       - id: upgrade-nbformat
         name: format    nbformat upgrade
         entry: .internal/pre_commit_tools/set_nbformat.py
@@ -201,3 +207,13 @@ repos:
         additional_dependencies:
           - "nbformat"
         require_serial: true
+      - id: format-notebook-requirements
+        name: format    notebook requirements
+        entry: .internal/pre_commit_tools/notebook_requirements.py
+        language: python
+        files: (\.ipynb|\.py|^requirements.*\.txt)$
+        pass_filenames: false
+        # same as requirements.txt: the hook skips what's installed in its environment
+        additional_dependencies:
+          - "classiq"
+          - "jupyter"

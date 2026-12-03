@@ -1,20 +1,20 @@
-torch
-torchvision
+# Packages that notebooks need, on top of requirements.txt.
+# The `format notebook requirements` pre-commit hook adds what notebooks import,
+# unless requirements.txt installs it already, and removes the rest. A line with
+# a comment is always kept: use one for a package that notebooks need without
+# importing it.
+
+cvxpy  # used by classiq.applications.qsp
 galois
-cvxpy
-pyqsp
-nlft-qsp<2.0.0
-jsonpickle
-tensorboard
-qiskit
-qiskit-algorithms
-qiskit-machine-learning
-qiskit_aer
-qiskit_qasm3_import
-scikit-learn
-numpy
+nlft-qsp<2.0.0  # used by classiq.applications.qsp
 openfermion
 openfermionpyscf
-networkx
-
-pandas_datareader
+pyqsp
+qiskit
+qiskit_aer
+qiskit_qasm3_import  # used by qiskit.qasm3
+scikit-learn
+seaborn
+tensorboard  # used by torch.utils.tensorboard
+torch
+torchvision  # used by classiq.applications.qnn.datasets

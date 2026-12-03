@@ -1,5 +1,4 @@
 from openfermion import QubitOperator
-from classiq import SparsePauliOp
 from typing import cast
 from openfermion.utils.operator_utils import count_qubits
 from classiq import *
