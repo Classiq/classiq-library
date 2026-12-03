@@ -48,7 +48,6 @@ options:
   --[no-]silence-pip      [UPDATER_SILENCE_PIP]    silence 'pip install'. default: off
   -h, --help
 
-boolean flags also accept a value, e.g. '--links-only=false'.
 each option can also be set by its environment variable (in brackets), and the arguments take precedence.
 boolean environment variables can be set to '1' / 'true' or '0' / 'false' (case-insensitive).
 
@@ -66,7 +65,7 @@ examples:
   $0 --mode test_small --no-track-time
 
   # all the outputs (not only the links) of a folder that's given by environment variables
-  UPDATER_SILENCE_PIP=1 UPDATER_FOLDER=algorithms/algebraic $0 --links-only=false
+  UPDATER_SILENCE_PIP=1 UPDATER_FOLDER=algorithms/algebraic $0 --no-links-only
 EOF
 }
 
@@ -88,46 +87,32 @@ add_paths() {
 # prints an error for each unknown argument, and returns non-zero if there were any
 parse_args() {
   local is_valid=true
-  local options_with_value="--mode|-j|--max-threads"
   local stdin_paths
 
   while [[ $# -gt 0 ]]; do
-    # normalize `--option=value` into `--option value`
-    if [[ "$1" =~ ^($options_with_value)=(.*)$ ]]; then
-      set -- "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${@:2}"
-    fi
-
-    if [[ "$1" =~ ^($options_with_value)$ && $# -lt 2 ]]; then
-      echo "Error: '$1' requires a value (see --help)" >&2
-      is_valid=false
-      break
-    fi
-
     case "$1" in
-      -h | --help)
-        print_help
-        exit 0
-        ;;
+      -h | --help) print_help; exit 0 ;;
+      # options with a value (a missing value is caught by validate_config)
       --mode) MODE=$2; FOLDER=""; shift ;; # as an argument, it takes precedence over UPDATER_FOLDER
       -j | --max-threads) MAX_THREADS=$2; shift ;;
-      -j?*) MAX_THREADS=${1#-j} ;;
-      # boolean flags - `--flag`, `--no-flag`, or `--flag=<bool>`
-      --create-branch | --no-create-branch | --create-branch=*) SHOULD_CREATE_BRANCH=$(parse_boolean_flag "$1") || is_valid=false ;;
-      --update-pip | --no-update-pip | --update-pip=*) SHOULD_UPDATE_PIP=$(parse_boolean_flag "$1") || is_valid=false ;;
-      --create-pr | --no-create-pr | --create-pr=*) SHOULD_CREATE_PR=$(parse_boolean_flag "$1") || is_valid=false ;;
-      --links-only | --no-links-only | --links-only=*) IS_LINKS_ONLY=$(parse_boolean_flag "$1") || is_valid=false ;;
-      --track-time | --no-track-time | --track-time=*) SHOULD_TRACK_TIME=$(parse_boolean_flag "$1") || is_valid=false ;;
-      --silence-git | --no-silence-git | --silence-git=*) SHOULD_SILENCE_GIT=$(parse_boolean_flag "$1") || is_valid=false ;;
-      --silence-pip | --no-silence-pip | --silence-pip=*) SHOULD_SILENCE_PIP=$(parse_boolean_flag "$1") || is_valid=false ;;
+      # boolean flags
+      --create-branch) SHOULD_CREATE_BRANCH=true ;;
+      --no-create-branch) SHOULD_CREATE_BRANCH=false ;;
+      --update-pip) SHOULD_UPDATE_PIP=true ;;
+      --no-update-pip) SHOULD_UPDATE_PIP=false ;;
+      --create-pr) SHOULD_CREATE_PR=true ;;
+      --no-create-pr) SHOULD_CREATE_PR=false ;;
+      --links-only) IS_LINKS_ONLY=true ;;
+      --no-links-only) IS_LINKS_ONLY=false ;;
+      --track-time) SHOULD_TRACK_TIME=true ;;
+      --no-track-time) SHOULD_TRACK_TIME=false ;;
+      --silence-git) SHOULD_SILENCE_GIT=true ;;
+      --no-silence-git) SHOULD_SILENCE_GIT=false ;;
+      --silence-pip) SHOULD_SILENCE_PIP=true ;;
+      --no-silence-pip) SHOULD_SILENCE_PIP=false ;;
       # paths
-      -)
-        mapfile -t stdin_paths
-        add_paths "${stdin_paths[@]}"
-        ;;
-      -?*)
-        echo "Error: unknown argument '$1' (see --help)" >&2
-        is_valid=false
-        ;;
+      -) mapfile -t stdin_paths; add_paths "${stdin_paths[@]}" ;;
+      -?*) echo "Error: unknown argument '$1' (see --help)" >&2; is_valid=false ;;
       *) add_paths "$1" ;;
     esac
     shift
