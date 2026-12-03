@@ -20,36 +20,19 @@ parse_args() {
   is_links_only=$(as_bool has_flag --links-only "$@")
 }
 
-# in links-only mode, we execute a temporary copy, and later take only the links from it
-prepare_notebook() {
-  if [[ "$is_links_only" == true ]]; then
-    executed_notebook_path="$(copy_notebook "$notebook_path")" || return 1
-  else
-    executed_notebook_path="$notebook_path"
-  fi
-
-  "$PATCH_DIR/injected_cells.py" add "$executed_notebook_path"
-}
-
-# runs on exit, even if interrupted (e.g. by ctrl-c), so that no injected cells or temporary copy is left behind
-cleanup_notebook() {
-  if [[ "$is_links_only" == true ]]; then
-    rm -f "$executed_notebook_path"
-  else
-    "$PATCH_DIR/injected_cells.py" remove "$executed_notebook_path"
-  fi
-}
-
-# usage: take_links_from_copy <exit code of the execution>
-take_links_from_copy() {
+# usage: update_from_copy <exit code of the execution>
+# replaces the notebook with its executed copy, or, in links-only mode, takes only the links from it
+update_from_copy() {
   local status=$1
 
   if [[ $status -ne 0 ]]; then
-    echo "[!] Not updating the links of $notebook_label, since its execution failed (exit code $status)" >&2
+    echo "[!] Not updating $notebook_label, since its execution failed (exit code $status)" >&2
     return "$status"
   fi
 
-  if ! "$PATCH_DIR/update_links.py" "$notebook_path" "$executed_notebook_path"; then
+  if [[ "$is_links_only" != true ]]; then
+    mv "$copy_path" "$notebook_path"
+  elif ! "$PATCH_DIR/update_links.py" "$notebook_path" "$copy_path"; then
     echo "[!] Couldn't update the links of $notebook_label. you may update all of its outputs instead (not links-only)" >&2
     return 1
   fi
@@ -60,18 +43,18 @@ main() {
   assert_python3_kernel_exists || exit 2
   export_notebook_execution_env
 
-  prepare_notebook || exit 3
-  trap cleanup_notebook EXIT
+  # we execute a copy, and change the notebook only after the execution succeeded
+  # so that an interrupted run (e.g. by ctrl-c) leaves the notebook as it was, and at most a (gitignored) copy next to it
+  copy_path="$(copy_notebook "$notebook_path")" || exit 3
+  "$PATCH_DIR/injected_cells.py" add "$copy_path"
 
-  time_it "$notebook_label" execute_notebook_inplace "$executed_notebook_path"
+  time_it "$notebook_label" execute_notebook_inplace "$copy_path"
   local status=$?
-  "$PATCH_DIR/injected_cells.py" remove "$executed_notebook_path"
+  "$PATCH_DIR/injected_cells.py" remove "$copy_path"
 
-  if [[ "$is_links_only" == true ]]; then
-    take_links_from_copy $status
-    status=$?
-  fi
-
+  update_from_copy $status
+  status=$?
+  rm -f "$copy_path"
   return $status
 }
 
