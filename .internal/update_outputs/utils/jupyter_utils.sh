@@ -18,18 +18,19 @@ assert_python3_kernel_exists() {
   fi
 }
 
-# usage: is_notebook <path>  - jupyter's checkpoints aren't counted as notebooks
+# usage: is_notebook <path>  - jupyter's checkpoints and our copies (see copy_notebook) aren't counted as notebooks
 is_notebook() {
-  [[ "$1" == *.ipynb && "$1" != *.ipynb_checkpoints/* ]]
+  [[ "$1" == *.ipynb && "$1" != *.ipynb_checkpoints/* && "$1" != *.temp.ipynb ]]
 }
 
 # usage: find_notebooks <folder> [name pattern, default: *.ipynb]  ->  prints the notebooks, NUL-separated
-# skips jupyter's checkpoints
+# skips jupyter's checkpoints and our copies (see copy_notebook)
 find_notebooks() {
-  find "$1" -name .ipynb_checkpoints -prune -o -type f -name "${2:-*.ipynb}" -print0
+  find "$1" -name .ipynb_checkpoints -prune -o -type f -name "${2:-*.ipynb}" ! -name "*.temp.ipynb" -print0
 }
 
 # usage: copy_notebook <notebook path>  ->  prints the path of the copy (next to the original)
+# the copy is gitignored, in case an interrupted run leaves it behind
 copy_notebook() {
   local copy_path="$1.temp.ipynb"
   cp "$1" "$copy_path" && echo "$copy_path"
