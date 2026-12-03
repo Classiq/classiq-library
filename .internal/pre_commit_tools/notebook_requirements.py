@@ -21,7 +21,9 @@ FILE_NAME = "requirements_notebooks.txt"
 REQUIREMENTS_FILE = PROJECT_ROOT / FILE_NAME
 
 # import name -> package name, only where they differ
-IMPORT_TO_PACKAGE = {"sklearn": "scikit-learn"}
+IMPORT_TO_PACKAGE = {
+    "sklearn": "scikit-learn",
+}
 
 _IMPORT = re.compile("^ *(?:from|import) +(\\w+)", re.MULTILINE)
 _PACKAGE_NAME = re.compile("[\\w.-]+")
@@ -36,12 +38,15 @@ class Config:
 
 def main(auto_fix: bool) -> bool:
     header, lines = load_requirements()
-    needed = imported_packages() - installed_packages()
-    kept = [line for line in lines if _package_of(line) in needed or " #" in line]
+    listed = {_package_of(line): line for line in lines}
 
-    listed = set(map(_package_of, lines))
-    missing = needed - listed
-    unneeded = listed - set(map(_package_of, kept))
+    # imported on top of requirements.txt, or kept on purpose with a comment
+    commented = {package for package, line in listed.items() if " #" in line}
+    needed = (imported_packages() - installed_packages()) | commented
+
+    missing = needed - listed.keys()
+    unneeded = listed.keys() - needed
+
     for package in sorted(missing):
         report(FILE_NAME, f"missing '{package}': a notebook imports it", fixed=auto_fix)
     for package in sorted(unneeded):
@@ -50,7 +55,9 @@ def main(auto_fix: bool) -> bool:
         )
 
     if auto_fix:
-        dump_requirements(header, kept + list(missing))
+        # a listed package keeps its line, with its version and comment
+        lines = [listed.get(package, package) for package in sorted(needed)]
+        dump_requirements(header, lines)
     return not (missing or unneeded)
 
 
@@ -85,10 +92,13 @@ def imported_modules() -> set[str]:
 def _code(path: Path) -> str:
     if path.suffix == ".py":
         return path.read_text()
-    cells = json.loads(path.read_text())["cells"]
-    return "\n".join(
-        get_cell_source(cell) for cell in cells if cell["cell_type"] == "code"
-    )
+    elif path.suffix == ".ipynb":
+        cells = json.loads(path.read_text())["cells"]
+        return "\n".join(
+            get_cell_source(cell) for cell in cells if cell["cell_type"] == "code"
+        )
+    else:
+        raise ValueError(f"Expected a .py or .ipynb file, got {path}")
 
 
 def _local_module(name: str, folder: Path) -> list[Path]:
@@ -114,7 +124,6 @@ def load_requirements() -> tuple[str, list[str]]:
 
 
 def dump_requirements(header: str, lines: list[str]) -> None:
-    lines = sorted(lines, key=_package_of)
     REQUIREMENTS_FILE.write_text("\n".join([header, "", *lines]) + "\n")
 
 
