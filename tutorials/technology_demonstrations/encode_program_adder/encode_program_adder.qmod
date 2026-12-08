@@ -1,0 +1,7 @@
+qfunc main(output a: qnum<2>, output b: qnum<2>, output res: qnum) {
+  allocate(a);
+  allocate(b);
+  hadamard_transform(a);
+  hadamard_transform(b);
+  res = a + b;
+}
