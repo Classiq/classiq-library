@@ -817,7 +817,7 @@ qfunc powered_st2_for_LiH_expanded___0(p: int, state: qbit[6]) {
       }
     ],
     num_qubits=6
-  }, (-6.283185307179586) * p, 2, ceiling(0.05 * (p ** 1.5)), state);
+  }, (-6.283185307179586) * p, 2, ceiling(0.2 * p), state);
 }
 
 qfunc unitary_with_power_0_lambda___0_0_expanded___0(p: int, state_captured__main__0: qbit[6]) {
@@ -852,8 +852,10 @@ qfunc qpe_flexible_expanded___0(phase: qbit[7], state_captured__main__0: qbit[6]
   }
 }
 
-qfunc main(output state: qbit[6], output phase: qnum<7, True, 7>) {
+qfunc main(output phase: qnum<7, True, 7>) {
+  state: qbit[6];
   prepare_basis_state_expanded___0(state);
   allocate(7, phase);
   qpe_flexible_expanded___0(phase, state);
+  drop(state);
 }
