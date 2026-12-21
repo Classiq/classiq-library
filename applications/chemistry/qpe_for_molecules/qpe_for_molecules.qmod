@@ -424,7 +424,7 @@ qfunc powered_st2_for_LiH_expanded___0(p: int, state: qbit[6]) {
             index=5
           }
         ],
-        coefficient=-0.006443240333004
+        coefficient=-0.006443240333005
       },
       SparsePauliTerm {
         paulis=[
@@ -563,7 +563,7 @@ qfunc powered_st2_for_LiH_expanded___0(p: int, state: qbit[6]) {
             index=5
           }
         ],
-        coefficient=-0.006443240333004
+        coefficient=-0.006443240333005
       },
       SparsePauliTerm {
         paulis=[
@@ -817,18 +817,18 @@ qfunc powered_st2_for_LiH_expanded___0(p: int, state: qbit[6]) {
       }
     ],
     num_qubits=6
-  }, (-6.283185307179586) * p, 2, ceiling(0.2 * p), state);
+  }, -6.283185307179586 * p, 2, ceiling(0.2 * p), state);
 }
 
-qfunc unitary_with_power_0_lambda___0_0_expanded___0(p: int, state_captured__main__0: qbit[6]) {
-  powered_st2_for_LiH_expanded___0(p, state_captured__main__0);
+qfunc unitary_with_power_0_lambda___0_0_expanded___0(p: int, state_captured__0: qbit[6]) {
+  powered_st2_for_LiH_expanded___0(p, state_captured__0);
 }
 
 qfunc qft_no_swap_expanded___0(qbv: qbit[7]) {
   repeat (i: 7) {
     H(qbv[i]);
-    repeat (j: (7 - i) - 1) {
-      CPHASE(pi / (2 ** (j + 1)), qbv[(i + j) + 1], qbv[i]);
+    repeat (j: 7 - i - 1) {
+      CPHASE(pi / 2 ** (j + 1), qbv[i + j + 1], qbv[i]);
     }
   }
 }
@@ -840,11 +840,11 @@ qfunc qft_expanded___0(target: qbit[7]) {
   qft_no_swap_expanded___0(target);
 }
 
-qfunc qpe_flexible_expanded___0(phase: qbit[7], state_captured__main__0: qbit[6]) {
+qfunc qpe_flexible_expanded___0(phase: qbit[7], state_captured__0: qbit[6]) {
   apply_to_all_expanded___0(phase);
   repeat (index: 7) {
     control (phase[index]) {
-      unitary_with_power_0_lambda___0_0_expanded___0(2 ** index, state_captured__main__0);
+      unitary_with_power_0_lambda___0_0_expanded___0(2 ** index, state_captured__0);
     }
   }
   invert {
@@ -852,10 +852,10 @@ qfunc qpe_flexible_expanded___0(phase: qbit[7], state_captured__main__0: qbit[6]
   }
 }
 
-qfunc main(output phase: qnum<7, True, 7>) {
+qfunc main(output phase_: qnum<7, True, 7>) {
   state: qbit[6];
   prepare_basis_state_expanded___0(state);
-  allocate(7, phase);
-  qpe_flexible_expanded___0(phase, state);
+  allocate(7, phase_);
+  qpe_flexible_expanded___0(phase_, state);
   drop(state);
 }
