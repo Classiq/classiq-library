@@ -159,11 +159,11 @@ class THCLCU:
     spin s, and Z_{mu,s} that of the THC vector chi[:, mu].
     """
 
-    constant: float
-    t: np.ndarray
-    u: np.ndarray
-    chi: np.ndarray
-    zeta: np.ndarray
+    constant: float  # identity coefficient (energy shift), not part of lambda
+    t: np.ndarray  # (N,) eigenvalues of the corrected one-body matrix T'
+    u: np.ndarray  # (N, N) eigenvectors of T', one orbital per column
+    chi: np.ndarray  # (N, M) unit-norm THC vectors, one per column
+    zeta: np.ndarray  # (M, M) symmetric couplings between the THC vectors
 
     @property
     def lambda_t(self) -> float:
@@ -185,8 +185,11 @@ def one_body_correction(h1: np.ndarray, eri: np.ndarray) -> np.ndarray:
 
 def thc_lcu(h1: np.ndarray, e_core: float, chi: np.ndarray, zeta: np.ndarray) -> THCLCU:
     """Rewrites the THC Hamiltonian as a linear combination of unitaries."""
+    # one-body matrix T', including the one-body terms of the two-body part
     t_prime = one_body_correction(h1, thc_eri(chi, zeta))
+    # diagonalize T' = u diag(t) u^T: each eigenvector gives one rotated Z per spin
     t, u = np.linalg.eigh(t_prime)
+    # identity terms left over from substituting n = (1 - Z) / 2
     constant = e_core - np.sum(zeta) / 2 + np.sum(t)
     return THCLCU(float(constant), t, u, chi, zeta)
 
@@ -197,6 +200,12 @@ def givens_angles(vec: np.ndarray) -> np.ndarray:
     G_k rotates modes (k, k+1) as a+_k -> cos(theta_k) a+_k + sin(theta_k) a+_{k+1}.
     Applying G_0 first, then G_1, ..., gives
     a+_0 -> sum_p vec[p] a+_p for a unit vector vec.
+
+    A general real orbital rotation needs N(N-1)/2 Givens rotations, since it
+    fixes the images of all N modes. Here N-1 are enough: the circuits only use
+    U Z_0 U^dagger, which depends only on the image of mode 0, i.e. on the N-1
+    free parameters of a unit vector. The images of the other modes are arbitrary
+    and cancel between U and U^dagger.
     """
     n = len(vec)
     angles = np.zeros(n - 1)
