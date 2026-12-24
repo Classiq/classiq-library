@@ -1,0 +1,86 @@
+name: "Security (dependencies)"
+
+# Scans all the dependencies (including transitive ones) for known vulnerabilities, using Trivy (https://trivy.dev)
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "requirements*.txt"
+      - .github/workflows/Security-dependencies.yml
+
+  schedule:
+    - cron: "00 05 * * 6" # Saturday, 05:00 UTC
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # The notebooks install these extras, which pin some packages to other versions
+        classiq:
+          - classiq
+          - classiq[chemistry]
+          - classiq[qml]
+          - classiq[qsp]
+          - classiq[analyzer-sdk,chemistry,cudaq,qml,qsp] # `classiq[all]` installs plain classiq
+
+    env:
+      CLASSIQ: ${{ matrix.classiq }}
+      PINNED_DIR: pinned
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .github/.python-version
+
+      # Trivy can't read unpinned requirements, so pip pins them (`--dry-run` downloads only metadata)
+      - name: Pin dependencies
+        run: |
+          python -m pip install -U pip # an older pip takes 10+ minutes here
+
+          mkdir -p "$PINNED_DIR"
+          python -m pip install \
+              --dry-run \
+              --ignore-installed \
+              --quiet \
+              --report - \
+              -r requirements.txt \
+              -r requirements_tests.txt \
+              -r requirements_notebooks.txt \
+              "$CLASSIQ" \
+            | jq -r '.install[] | "\(.metadata.name)==\(.metadata.version)"' \
+            | tee "$PINNED_DIR/requirements.txt" # Trivy reads only this exact file name
+
+      # trivy-action v0.36.0 was released on 2026-04-22, Trivy v0.76.2 on 2026-11-05
+      - name: Scan dependencies
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2 # the action's default is v0.70.0
+          scan-type: fs
+          scan-ref: ${{ env.PINNED_DIR }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          hide-progress: true
+          exit-code: 1
