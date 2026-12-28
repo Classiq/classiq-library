@@ -31,6 +31,13 @@ SKIPPED_NOTEBOOKS = {
     "hhl.ipynb": "raises when its result is far from the classical solution",
     "hidden_shift.ipynb": "solves a linear system built from its samples",
     "vehicle_routing_problem.ipynb": "colors a graph by the sampled solution",
+    "block_encoding_sparse_oracles_and_fable.ipynb": "compares its block encodings' matrices with the expected ones",
+    "fable.ipynb": "compares its block encoding's matrix with the expected one",
+}
+
+# Deprecation warnings that the library can't fix, and who fixes them. Remove each one once it's fixed
+KNOWN_DEPRECATIONS = {
+    "ExecutionSession.minimize is deprecated": "the SDK: CombinatorialProblem.optimize calls it",
 }
 
 
@@ -62,8 +69,13 @@ def _run_without_deprecations(tb: TestbookNotebookClient) -> None:
     except CellExecutionError as exc:
         error = str(exc)
 
-    problems = [*map(_format_warning, tb.value(REPORT)), *filter(bool, [error])]
+    new_warnings = [w for w in tb.value(REPORT) if not _is_known_deprecation(w)]
+    problems = [*map(_format_warning, new_warnings), *filter(bool, [error])]
     assert not problems, "\n".join(problems)
+
+
+def _is_known_deprecation(warning: dict) -> bool:
+    return any(known in warning["message"] for known in KNOWN_DEPRECATIONS)
 
 
 def _format_warning(warning: dict) -> str:
