@@ -20,7 +20,6 @@ from tests.utils_for_tests import (
     should_skip_notebook,
 )
 
-from classiq.interface.exceptions import ClassiqError
 from classiq.interface.generator.quantum_program import QuantumProgram
 
 _PATCHED = False
@@ -296,7 +295,6 @@ def validate_quantum_program_size(
     allow_zero_size: bool = False,
 ) -> None:
     if compare_to is not None:
-        assert compare_to.transpiled_circuit is not None  # for mypy
         _metrics = classiq.get_transpiled_circuit_metrics(compare_to).circuit_metrics
         return validate_quantum_program_size(
             quantum_program,
@@ -308,14 +306,7 @@ def validate_quantum_program_size(
     actual_width = quantum_program.data.width
     _validate_size(actual_width, expected_width, "width", allow_zero_size)
 
-    try:
-        transpiled_circuit = quantum_program.transpiled_circuit
-    except ClassiqError:
-        # Accessing transpiled_circuit raises when transpilation_option is NONE;
-        # treat it the same as having no transpiled circuit.
-        transpiled_circuit = None
-
-    if transpiled_circuit is not None:
+    if _is_transpiled(quantum_program):
         _metrics = classiq.get_transpiled_circuit_metrics(
             quantum_program
         ).circuit_metrics
@@ -328,11 +319,20 @@ def validate_quantum_program_size(
         _validate_size(actual_cx_count, expected_cx_count, "cx_count", True)
     else:
         if expected_depth is not None:
-            warnings.warn("Cannot validate depth, since there is no transpiled_circuit")
+            warnings.warn("Cannot validate depth, since the program is not transpiled")
         if expected_cx_count is not None:
             warnings.warn(
-                "Cannot validate cx count, since there is no transpiled_circuit"
+                "Cannot validate cx count, since the program is not transpiled"
             )
+
+
+def _is_transpiled(quantum_program: QuantumProgram) -> bool:
+    # get_transpiled_circuit_metrics fails on a program synthesized with transpilation_option="none"
+    return (
+        quantum_program.config is not None
+        and quantum_program.config.get_transpilation_option()
+        != classiq.TranspilationOption.NONE
+    )
 
 
 def _validate_size(actual: int, expected: int | None, name: str, allow_zero_size: bool):
