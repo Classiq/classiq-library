@@ -43,4 +43,5 @@ FILES_TO_NOT_GENERATE_METADATA = [
 ]
 FILES_TO_IGNORE_SAME_NAME = [
     "qaoa.ipynb",
+    "thc_hamiltonian_factorization.ipynb",
 ]
