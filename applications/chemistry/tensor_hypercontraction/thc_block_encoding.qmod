@@ -1,0 +1,164 @@
+qstruct THCFlags {
+  one_body: qbit;
+  sigma: qbit;
+  tau: qbit;
+  sign: qbit;
+}
+
+qfunc apply_to_all_expanded___0(target: qbit[10]) {
+  repeat (index: 10) {
+    H(target[index]);
+  }
+}
+
+qperm load_sign_expanded___0(signs: int[8], const term: qnum<3, False, 0>, sign: qbit) {
+  sign ^= signs[term];
+}
+
+qfunc prepare_expanded___0(amplitudes: real[8], signs: int[8], mu: qnum<1, False, 0>, nu: qnum<1, False, 0>, flags: THCFlags) {
+  inplace_prepare_amplitudes(amplitudes, 0.0, {mu, nu, flags.one_body});
+  H(flags.sigma);
+  H(flags.tau);
+  load_sign_expanded___0(signs, {mu, nu, flags.one_body}, flags.sign);
+}
+
+qperm swap_variables_expanded___0(a: qbit[2], b: qbit[2]) {
+  repeat (i: 2) {
+    SWAP(a[i], b[i]);
+  }
+}
+
+qfunc select_orbital_rotation_expanded___0(angles: real[1][2], const sel: qnum<1, False, 0>, q: qbit[2]) {
+  repeat (k: 1) {
+    within {
+      CX(q[k + 1], q[k]);
+    } apply {
+      control (sel == 0) {
+        CRY(2 * angles[0][k], q[k], q[k + 1]);
+      }
+      control (sel == 1) {
+        CRY(2 * angles[1][k], q[k], q[k + 1]);
+      }
+    }
+  }
+}
+
+qfunc rotated_z_expanded___0(angles: real[1][2], const sel: qnum<1, False, 0>, const spin: qbit, psi: qbit[4]) {
+  within {
+    control (spin) {
+      swap_variables_expanded___0(psi[0:2], psi[2:4]);
+    }
+    invert {
+      select_orbital_rotation_expanded___0(angles, sel, psi[0:2]);
+    }
+  } apply {
+    Z(psi[0]);
+  }
+}
+
+qperm swap_variables_expanded___1(a: qbit[1], b: qbit[1]) {
+  repeat (i: 1) {
+    SWAP(a[i], b[i]);
+  }
+}
+
+qfunc select_expanded___0(thc_angles: real[1][2], one_body_angles: real[1][2], mu: qnum<1, False, 0>, nu: qnum<1, False, 0>, flags: THCFlags, psi: qbit[4]) {
+  Z(flags.sign);
+  control (flags.one_body) {
+    rotated_z_expanded___0(one_body_angles, mu, flags.sigma, psi);
+  } else {
+    rotated_z_expanded___0(thc_angles, mu, flags.sigma, psi);
+    rotated_z_expanded___0(thc_angles, nu, flags.tau, psi);
+    swap_variables_expanded___1(mu, nu);
+    SWAP(flags.sigma, flags.tau);
+  }
+}
+
+qfunc block_encoding_expanded___0(amplitudes: real[8], signs: int[8], thc_angles: real[1][2], one_body_angles: real[1][2], mu: qnum<1, False, 0>, nu: qnum<1, False, 0>, flags: THCFlags, psi: qbit[4]) {
+  within {
+    prepare_expanded___0(amplitudes, signs, mu, nu, flags);
+  } apply {
+    select_expanded___0(thc_angles, one_body_angles, mu, nu, flags, psi);
+  }
+}
+
+@disable_perm_check
+@disable_const_checks(qvar)
+qperm reflect_about_zero_expanded___0(const qvar: qbit[6]) {
+  qvar_num: qnum<6, False, 0>;
+  within {
+    qvar -> qvar_num;
+  } apply {
+    control (qvar_num == 0) {
+      phase (pi);
+    }
+  }
+  phase (pi);
+}
+
+qfunc unitary_0_lambda___0_0_expanded___0(mu_captured__0: qnum<1, False, 0>, nu_captured__0: qnum<1, False, 0>, flags_captured__0: THCFlags, psi_captured__0: qbit[4]) {
+  block_encoding_expanded___0([
+    0.4783,
+    0.3913,
+    0.3913,
+    0.394,
+    0.3551,
+    0.4286,
+    0.0,
+    0.0
+  ], [0, 0, 0, 0, 0, 1, 0, 0], [[(-3.1416)], [1.5708]], [[3.1416], [1.5708]], mu_captured__0, nu_captured__0, flags_captured__0, psi_captured__0);
+  reflect_about_zero_expanded___0({mu_captured__0, nu_captured__0, flags_captured__0});
+}
+
+qfunc unitary_with_power_0_lambda___0_0_expanded___0(k: int, mu_captured__0: qnum<1, False, 0>, nu_captured__0: qnum<1, False, 0>, flags_captured__0: THCFlags, psi_captured__0: qbit[4]) {
+  power (k) {
+    unitary_0_lambda___0_0_expanded___0(mu_captured__0, nu_captured__0, flags_captured__0, psi_captured__0);
+  }
+}
+
+qfunc qft_no_swap_expanded___0(qbv: qbit[10]) {
+  repeat (i: 10) {
+    H(qbv[i]);
+    repeat (j: (10 - i) - 1) {
+      CPHASE(pi / (2 ** (j + 1)), qbv[(i + j) + 1], qbv[i]);
+    }
+  }
+}
+
+qfunc qft_expanded___0(target: qbit[10]) {
+  repeat (index: 5) {
+    SWAP(target[index], target[9 - index]);
+  }
+  qft_no_swap_expanded___0(target);
+}
+
+qfunc qpe_flexible_expanded___0(phase: qbit[10], mu_captured__0: qnum<1, False, 0>, nu_captured__0: qnum<1, False, 0>, flags_captured__0: THCFlags, psi_captured__0: qbit[4]) {
+  apply_to_all_expanded___0(phase);
+  repeat (index: 10) {
+    control (phase[index]) {
+      unitary_with_power_0_lambda___0_0_expanded___0(2 ** index, mu_captured__0, nu_captured__0, flags_captured__0, psi_captured__0);
+    }
+  }
+  invert {
+    qft_expanded___0(phase);
+  }
+}
+
+qfunc qpe_expanded___0(phase: qnum<10, False, 10>, mu_captured__0: qnum<1, False, 0>, nu_captured__0: qnum<1, False, 0>, flags_captured__0: THCFlags, psi_captured__0: qbit[4]) {
+  qpe_flexible_expanded___0(phase, mu_captured__0, nu_captured__0, flags_captured__0, psi_captured__0);
+}
+
+qfunc main(output phase_var: qnum<10, False, 10>, output index: qnum<6, False, 0>, output psi: qbit[4]) {
+  allocate(4, psi);
+  X(psi[0]);
+  X(psi[2]);
+  mu: qnum<1, False, 0>;
+  nu: qnum<1, False, 0>;
+  flags: THCFlags;
+  allocate(1, mu);
+  allocate(1, nu);
+  allocate(4, flags);
+  allocate(10, phase_var);
+  qpe_expanded___0(phase_var, mu, nu, flags, psi);
+  {mu, nu, flags} -> index;
+}
